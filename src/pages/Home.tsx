@@ -6,8 +6,10 @@ import { CATEGORIES, TOOLS, type ToolCategory, type ToolDef } from "../lib/tools
 import { formatSize, isPdfFile, loadPdfFile, setHandoff, type LoadedPdf } from "../lib/files";
 import { CropMarks } from "../components/brand";
 import { cn } from "../lib/utils";
-import { HOME_SEO } from "../lib/seo";
+import { GITHUB_URL, HOME_SEO } from "../lib/seo";
+import { HOME_GUIDE } from "../lib/guides";
 import { useSeo } from "../lib/useSeo";
+import { PageGuide } from "../components/PageGuide";
 
 type Filter = "all" | ToolCategory;
 
@@ -26,11 +28,7 @@ const CornerTicks = () => {
   );
 };
 
-const STEPS = [
-  { title: "Add a PDF", text: "Drop it in or choose it from your device. It is opened right here, in this tab." },
-  { title: "Pick a tool", text: "Merge, split, compress, or add and remove watermarks, with a live preview of every change." },
-  { title: "Download", text: "Save the result, or hand it straight to the next tool without re-uploading." },
-];
+const STEPS = HOME_GUIDE.steps;
 
 const Home = () => {
   const navigate = useNavigate();
@@ -283,12 +281,14 @@ const Home = () => {
         </div>
       </section>
 
+      <PageGuide path="/" wide steps={false} tools={false} />
+
       <footer className="border-t border-border">
         <div className="container flex flex-col gap-2 py-6 sm:flex-row sm:items-center sm:justify-between">
           <span className="label-mono">
             Made by{" "}
             <a
-              href="https://github.com/aneeshRahman/"
+              href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-brand"

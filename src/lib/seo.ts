@@ -6,7 +6,11 @@
  * page, so crawlers and link previews see the right title without running JavaScript).
  */
 
+import { guideForPath } from "./guides";
+
 export const SITE_NAME = "Yours PDF";
+/** The maker's public profile, linked from the footer and the structured data. */
+export const GITHUB_URL = "https://github.com/aneeshRahman/";
 export const THEME_COLOR = "#f9f8f5";
 export const OG_IMAGE = "/og-image.png";
 
@@ -134,7 +138,8 @@ export function structuredData(p: PageSeo, origin: string) {
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   };
-  const graph: object[] = [app];
+  const orgId = origin + "/#organization";
+  const graph: object[] = [{ ...app, publisher: { "@id": orgId } }];
   if (p.path !== "/") {
     graph.push({
       "@type": "BreadcrumbList",
@@ -144,7 +149,30 @@ export function structuredData(p: PageSeo, origin: string) {
       ],
     });
   } else {
-    graph.push({ "@type": "WebSite", name: SITE_NAME, url });
+    graph.push(
+      { "@type": "WebSite", name: SITE_NAME, alternateName: ["YoursPDF", "Yours PDF editor"], url, publisher: { "@id": orgId } },
+      // Tells search engines "Yours PDF" is a brand name, with its logo and profiles.
+      {
+        "@type": "Organization",
+        "@id": orgId,
+        name: SITE_NAME,
+        url: origin + "/",
+        logo: origin + "/icon-512.png",
+        sameAs: [GITHUB_URL],
+      }
+    );
+  }
+  const guide = guideForPath(p.path);
+  if (guide?.faq.length) {
+    graph.push({
+      "@type": "FAQPage",
+      url,
+      mainEntity: guide.faq.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    });
   }
   return { "@context": "https://schema.org", "@graph": graph };
 }

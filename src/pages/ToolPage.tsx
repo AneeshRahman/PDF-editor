@@ -25,6 +25,7 @@ import { CATEGORIES, type ToolDef } from "../lib/tools";
 import { cn } from "../lib/utils";
 import { HOME_SEO, seoForPath } from "../lib/seo";
 import { useSeo } from "../lib/useSeo";
+import { PageGuide } from "../components/PageGuide";
 
 
 export const ToolPage = ({ tool }: { tool: ToolDef }) => {
@@ -48,7 +49,8 @@ export const ToolPage = ({ tool }: { tool: ToolDef }) => {
 
   useEffect(() => clearHandoff(), []);
 
-  useSeo(seoForPath(`/${tool.id}`) ?? { ...HOME_SEO, path: `/${tool.id}`, name: tool.name, title: tool.name, description: tool.description });
+  const seo = seoForPath(`/${tool.id}`) ?? { ...HOME_SEO, path: `/${tool.id}`, name: tool.name, title: tool.name, description: tool.description };
+  useSeo(seo);
 
   const addFiles = async (picked: File[]) => {
     setLoading(true);
@@ -147,22 +149,27 @@ export const ToolPage = ({ tool }: { tool: ToolDef }) => {
   function renderWorkspace() {
     if (!files.length) {
       return (
-        <div className="container max-w-3xl py-16 md:py-20">
-          <p className="label-mono flex items-center gap-2">
-            <Icon className="h-3.5 w-3.5" /> {CATEGORIES[tool.category].label}
-          </p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">{tool.name}</h1>
-          <p className="mt-3 max-w-xl text-lg text-muted-foreground">{tool.description}</p>
-          <div className="mt-10">
-            {loading ? (
-              <div className="flex h-64 items-center justify-center border border-border bg-card">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
-              <FileUploader multiple={tool.multiple} onFilesSelect={addFiles} />
-            )}
+        <>
+          <div className="container max-w-3xl py-16 md:py-20">
+            <p className="label-mono flex items-center gap-2">
+              <Icon className="h-3.5 w-3.5" /> {CATEGORIES[tool.category].label}
+            </p>
+            {/* Same heading and text as the pre-rendered page (see lib/prerender.ts). */}
+            <h1 className="mt-4 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">{seo.name}</h1>
+            <p className="mt-3 max-w-xl text-lg text-muted-foreground">{seo.description}</p>
+            <div className="mt-10">
+              {loading ? (
+                <div className="flex h-64 items-center justify-center border border-border bg-card">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <FileUploader multiple={tool.multiple} onFilesSelect={addFiles} />
+              )}
+            </div>
           </div>
-        </div>
+          {/* How-to, questions and other tools: useful to visitors and to search engines. */}
+          <PageGuide path={`/${tool.id}`} />
+        </>
       );
     }
 

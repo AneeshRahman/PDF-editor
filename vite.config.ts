@@ -2,7 +2,8 @@ import { defineConfig, type Plugin } from "vite";
 import path from "path";
 import fs from "fs";
 import react from "@vitejs/plugin-react";
-import { HOME_SEO, NOT_FOUND_SEO, TOOL_SEO, renderHead } from "./src/lib/seo";
+import { HOME_SEO, NOT_FOUND_SEO, TOOL_SEO, renderHead, type PageSeo } from "./src/lib/seo";
+import { renderPageHtml } from "./src/lib/prerender";
 
 /**
  * The site's public URL, used for canonical links, social images and the sitemap.
@@ -11,6 +12,11 @@ import { HOME_SEO, NOT_FOUND_SEO, TOOL_SEO, renderHead } from "./src/lib/seo";
 const SITE_URL = (process.env.SITE_URL || "https://yours-pdf.vercel.app").replace(/\/+$/, "");
 
 const SEO_BLOCK = /<!--seo-->[\s\S]*?<!--\/seo-->/;
+const APP_BLOCK = /<!--app-->[\s\S]*?<!--\/app-->/;
+
+/** The page's visible content inside #root, so crawlers see it without running JavaScript. */
+const withContent = (html: string, page: PageSeo | null) =>
+  html.replace(APP_BLOCK, () => `<!--app-->${page ? renderPageHtml(page) : ""}<!--/app-->`);
 
 /** Pre-renders per-page <head> tags and writes sitemap.xml / robots.txt. */
 function seo(): Plugin {
@@ -27,7 +33,8 @@ function seo(): Plugin {
         process.env.BING_SITE_VERIFICATION && `<meta name="msvalidate.01" content="${process.env.BING_SITE_VERIFICATION}" />`,
       ].filter(Boolean);
       const head = renderHead(HOME_SEO, SITE_URL);
-      return html.replace(SEO_BLOCK, verify.length ? head.replace("<!--/seo-->", `${verify.join("\n    ")}\n    <!--/seo-->`) : head);
+      const withHead = html.replace(SEO_BLOCK, verify.length ? head.replace("<!--/seo-->", `${verify.join("\n    ")}\n    <!--/seo-->`) : head);
+      return withContent(withHead, HOME_SEO);
     },
     closeBundle() {
       const indexFile = path.join(outDir, "index.html");
@@ -38,12 +45,18 @@ function seo(): Plugin {
       // description without running JavaScript. The app takes over as usual.
       // Written as /merge.html etc.; Vercel (cleanUrls) and vite preview serve it at /merge.
       for (const page of TOOL_SEO) {
-        fs.writeFileSync(path.join(outDir, `${page.path.slice(1)}.html`), html.replace(SEO_BLOCK, renderHead(page, SITE_URL)));
+        fs.writeFileSync(
+          path.join(outDir, `${page.path.slice(1)}.html`),
+          withContent(html.replace(SEO_BLOCK, renderHead(page, SITE_URL)), page)
+        );
       }
 
       // Served by Vercel (with a real 404 status) for unknown URLs; the app then shows its
       // styled "Page not found". Marked noindex so it never appears in search results.
-      fs.writeFileSync(path.join(outDir, "404.html"), html.replace(SEO_BLOCK, renderHead(NOT_FOUND_SEO, SITE_URL, { noindex: true })));
+      fs.writeFileSync(
+        path.join(outDir, "404.html"),
+        withContent(html.replace(SEO_BLOCK, renderHead(NOT_FOUND_SEO, SITE_URL, { noindex: true })), null)
+      );
 
       const robots = ["User-agent: *", "Allow: /", ...(SITE_URL ? ["", `Sitemap: ${SITE_URL}/sitemap.xml`] : [])];
       fs.writeFileSync(path.join(outDir, "robots.txt"), robots.join("\n") + "\n");
